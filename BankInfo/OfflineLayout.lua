@@ -737,7 +737,7 @@ end
   s.gridCells=grid and grid.cells
   local cw,gap=canvas:gridLengths(canvas.frame,grid and grid.cells or cells)
   local m=canvas:MeasureSection(s,canvas.frame,givenWidth or cells*(cw+gap)-gap,givenLayout or canvas:RowWidth(cells))
-  local box={key=s.name,source=s.source,x=x,y=y,width=m.width,height=m.height,header=pixel:Length(canvas.frame,l.sectionHeader)}
+  local box={key=s.name,source=s.source,x=x,y=y,width=m.width,height=m.height,cellParentHeight=m.blockHeight or m.rows*m.rowStep,header=pixel:Length(canvas.frame,l.sectionHeader)}
   result.sections[#result.sections+1]=box;result.bySection[box.key]=box;result.entries[#result.entries+1]=box
   for j,key in ipairs(s.entries)do local e={key=key,sectionKey=s.name,x=x+(j-1)%m.perRow*m.step,y=y+box.header+math.floor((j-1)/m.perRow)*m.rowStep,width=m.cellWidth,height=m.cellHeight};local target=display.gaps and display.gaps[key] and result.holes or result.cells;target[#target+1]=e end
   result.height=math.max(result.height,y+m.height);return m.height

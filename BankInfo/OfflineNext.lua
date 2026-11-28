@@ -2759,6 +2759,7 @@ end
       self.view.motion.motion:Place(section.frame,self.view.body,box.x,-(box.y-self.view.offset))
       section.frame:SetSize(box.width,box.height)
       section.inner:SetSize(box.width,box.height)
+      section.cells:SetSize(box.width,box.cellParentHeight)
       self.sectionRenderer:styleSection(section)
       section.frame:Show()
       section.header:SetScript('OnEnter',function()
