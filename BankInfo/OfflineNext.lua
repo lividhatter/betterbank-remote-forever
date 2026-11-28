@@ -1876,6 +1876,7 @@ end
       end
     end
     self.title = self.overlay:CreateFontString(nil, 'OVERLAY')
+    self.title:SetFontObject(GameFontNormal) -- seed before early text; style remains authoritative
     self.titleText = 'Bank — Offline'
     self.title:SetText(self.titleText)
     self.legacyTitle=self.view.parityWidgets.title
@@ -1944,6 +1945,7 @@ end
     edit.searchIcon = edit:CreateTexture(nil,'ARTWORK')
     edit.searchIcon:SetAtlas('common-search-magnifyingglass')
     edit.Instructions = edit:CreateFontString(nil,'OVERLAY')
+    edit.Instructions:SetFontObject(GameFontNormal) -- BuildClientSearch applies active help font
     edit.Instructions:SetText('Search saved bank')
     self.view:BuildClientSearch()
     self.searchFill = self.searchBox.frame:CreateTexture(nil,'BACKGROUND')

@@ -1116,7 +1116,8 @@ end
 
 local Presenter={};Presenter.__index=Presenter
 local function box(t,parent,x,y,w,h)t:ClearAllPoints();t:SetPoint('TOPLEFT',parent,'TOPLEFT',x,-y);t:SetSize(math.max(1,w),math.max(1,h))end
-local function font(parent)local t=parent:CreateFontString(nil,'OVERLAY');t:SetWordWrap(false);return t end
+-- Seed owned labels before early SetText; admitted Classic fonts replace it.
+local function font(parent)local t=parent:CreateFontString(nil,'OVERLAY');t:SetFontObject(GameFontNormal);t:SetWordWrap(false);return t end
 function Presenter:Art(key,owner,spec,layer,fillDefault)
  local id=key..(owner==self.overlay and ':over' or ':under')
  local t=self.art[id]

@@ -5,7 +5,8 @@ local _,ns=...
 local OfflineUI={};ns.OfflineUI=OfflineUI
 local View={};View.__index=View
 local function frame(kind,parent,name)return CreateFrame(kind,name,parent)end
-local function text(parent)local t=parent:CreateFontString(nil,'OVERLAY');t:SetWordWrap(false);return t end
+-- Seed owned text before early SetText; active appearance recipes replace it later.
+local function text(parent)local t=parent:CreateFontString(nil,'OVERLAY');t:SetFontObject(GameFontNormal);t:SetWordWrap(false);return t end
 local function box(region,parent,x,y,w,h)region:ClearAllPoints();region:SetPoint('TOPLEFT',parent,'TOPLEFT',x,-y);region:SetSize(math.max(1,w),math.max(1,h))end
 local function button(parent,action)local b=frame('Button',parent);b.label=text(b);b.label:SetAllPoints(b);b:SetScript('OnClick',action);return b end
 local function invoke(self,key,...)local f=self.callbacks[key];if f then return f(...)end end
