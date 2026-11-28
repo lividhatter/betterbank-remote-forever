@@ -1,0 +1,34 @@
+# BetterBank Remote Forever
+
+![BetterBank Remote Forever](docs/assets/wordmark.png)
+
+**Author: Lividhatter · version 0.1.2 · interface 16001**
+
+An offline, read-only bank browser for the **current character**, using the bank snapshot supplied by **Syndicator**. It is not remote bank access: you cannot move, withdraw, deposit, split, sell or use cached items. Cached information may be stale or incomplete; visit your bank with Syndicator enabled to update its snapshot.
+
+BetterBags is optional: the addon can use its inspected appearance/settings contracts for owned Classic/Next presentation, with a standalone fallback when those contracts are unavailable. This is not a promise of compatibility with every BetterBags revision. A LibDataBroker/LibDBIcon minimap launcher supports ordinary minimap-button collection such as MBB; no MBB code is bundled. Open with `/betterbank`, `/bankinfo`, or the launcher.
+
+## Source checkout — recursive clone required
+
+```sh
+git clone --recurse-submodules https://github.com/lividhatter/betterbank-remote-forever.git
+cd betterbank-remote-forever
+# For an existing clone:
+git submodule update --init --recursive
+```
+
+The `BankInfo/Libs/LibDataBroker-1.1` directory is an immutable Git submodule reference to the original publisher. Its source is downloaded **from upstream**, not copied into this repository's history. Its pinned commit is `1a63ede0248c11aa1ee415187c1f9c9489ce3e02`. Do not update the pin casually: both its Lua and README bytes are bound to the reviewed snapshot. A normal GitHub ZIP or non-recursive clone **does not include this required dependency** and is not an installable package.
+
+For a local installation, initialize the submodule first and copy the resulting `BankInfo` directory (excluding Git control files) into `Interface/AddOns/BankInfo`; install Syndicator separately. Preserve the **BankInfo** folder name. BetterBags and MBB are optional and installed separately. No build scripts or automated installers are included.
+
+## Scope and acceptance
+
+This public source snapshot preserves the reviewed Lua/XML and library bytes. Only the Title and Author metadata in the two product TOCs were changed to the public name and author. Internal `BankInfo` names, `BankInfoDB`, version `0.1.2`, interface `16001` and the Camelot TOC alias remain unchanged. Some in-game labels still say BetterBank; this is intentional source preservation.
+
+Recursive-checkout/hash verification is not native-client acceptance. Owner in-game and visual acceptance remains pending. There are **no published release packages, release tags or CurseForge uploads** for this snapshot. Packaged distribution remains held pending owner acceptance and clarification of dependency embedding permission. A submodule reference is not a new license grant for its upstream code.
+
+## Licensing and provenance
+
+**No blanket license has been selected for original project code or original branding assets.** Public availability does not grant a general license to reuse them. Third-party components retain their own terms, independently of that undecided choice. See [third-party notices](docs/THIRD-PARTY-NOTICES.md) and [provenance](docs/PROVENANCE.md).
+
+Syndicator implementation, Blizzard UI source/media/font assets, private fixtures, SavedVariables, user configuration, account inventories and historical development evidence are not included. Client asset paths in Lua are references, not bundled assets. The images in `docs/assets` are original project branding only.

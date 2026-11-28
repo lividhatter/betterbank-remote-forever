@@ -1,0 +1,14 @@
+# Only reviewed addon source and publication documentation belong here.
+.env
+.env.*
+!.env.example
+config/
+WTF/
+SavedVariables/
+*.log
+*.bak
+*.zip
+__pycache__/
+tests/
+privatefixtures/
+.superpowers/

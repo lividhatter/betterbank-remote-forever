@@ -1,0 +1,35 @@
+## Interface: 16001
+## Title: BetterBank Remote Forever
+## Notes: Read-only bank browser for the current character, using the Syndicator cache.
+## Author: Lividhatter
+## Version: 0.1.2
+## SavedVariables: BankInfoDB
+## Dependencies: Syndicator
+## OptionalDeps: BetterBags
+## DefaultState: enabled
+## LoadOnDemand: 0
+## IconTexture: Interface\Icons\INV_Misc_Bag_10_Blue
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+Model.lua
+Provider.lua
+Theme.lua
+Bridge.lua
+UI.lua
+OfflineSearch.lua
+OfflineModel.lua
+OfflineCompat.lua
+OfflineLayout.lua
+OfflineMotion.lua
+OfflineExotic.lua
+OfflineTransitions.lua
+OfflineStyle.lua
+OfflineClassic.lua
+OfflineNextPrimitives.lua
+OfflineNext.lua
+OfflineUI.lua
+Core.lua
+Launcher.lua
