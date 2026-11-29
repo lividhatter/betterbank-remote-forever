@@ -1,6 +1,6 @@
 # Source provenance
 
-The product source is the reviewed BankInfo 0.1.2 snapshot. Original code is published with the owner's authorization; no blanket original-code or original-branding license has been selected. Third-party notices apply only to their respective portions.
+The product source is the reviewed BankInfo 0.1.2 snapshot. Original code and original branding are published with the owner's authorization under All Rights Reserved, copyright 2026 Lividhatter. Third-party notices apply independently to their respective portions.
 
 The 31-file runtime snapshot is preserved after recursively obtaining LibDataBroker from its publisher. The only product-source differences are Title (`BetterBank` → `BetterBank Remote Forever`) and Author (`Livid` → `Lividhatter`) in `BankInfo.toc` and `BankInfo_Camelot.toc`. All Lua/XML and remaining runtime bytes are unchanged. No prior development history or private test/configuration evidence is included.
 
@@ -13,7 +13,7 @@ The 31-file runtime snapshot is preserved after recursively obtaining LibDataBro
 | LibDataBroker-1.1.lua | 3139 | `f3d4758f2060215492c9764b1d7dc2a336826d4cd253cd54ff9ff7c6d78f04e2` |
 | README.textile | 1037 | `1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf` |
 
-The parent Git history stores no copies of those blobs. ZIP downloads omit the dependency; use a recursive clone. Packaged distribution remains held pending native acceptance and embedding permission clarification.
+The parent Git history stores no copies of those blobs. Automatic GitHub ZIP downloads omit the dependency; use a recursive clone. Separately built release archives materialize these exact unmodified files under the publisher's express addon hard-embedding guidance and retain the corresponding attribution/relationship. Full third-party notices accompany the integrated addon.
 
 ## Copied dependencies and adaptations
 
@@ -23,4 +23,4 @@ The parent Git history stores no copies of those blobs. ZIP downloads omit the d
 - BetterBags: passive adaptations retain inline notices and the complete original MIT license in `licenses/BetterBags-MIT.txt`. No full BetterBags tree, Syndicator implementation, Blizzard source/media/fonts or private fixture data is bundled.
 - `assets/`: original project logo/wordmark SVG/PNG assets only. No rendering tools or external asset bundles are included.
 
-See `THIRD-PARTY-NOTICES.md` for component scope and original publisher references. Source/hash verification is separate from unperformed in-game visual acceptance.
+See `THIRD-PARTY-NOTICES.md` for component scope and original publisher references. The owner confirmed visible icons and cached browsing for the installed source; source/hash verification is separate evidence and does not establish complete pixel/lifecycle/performance parity.

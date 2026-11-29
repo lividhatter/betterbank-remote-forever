@@ -25,10 +25,10 @@ For a local installation, initialize the submodule first and copy the resulting 
 
 This public source snapshot preserves the reviewed Lua/XML and library bytes. Only the Title and Author metadata in the two product TOCs were changed to the public name and author. Internal `BankInfo` names, `BankInfoDB`, version `0.1.2`, interface `16001` and the Camelot TOC alias remain unchanged. Some in-game labels still say BetterBank; this is intentional source preservation.
 
-Recursive-checkout/hash verification is not native-client acceptance. Owner in-game and visual acceptance remains pending. There are **no published release packages, release tags or CurseForge uploads** for this snapshot. Packaged distribution remains held pending owner acceptance and clarification of dependency embedding permission. A submodule reference is not a new license grant for its upstream code.
+The owner has confirmed that the installed viewer opens, item icons are visible and cached browsing works on the Forever client. This is basic in-game acceptance, not an independent pixel comparison or proof of complete lifecycle/performance parity. Recursive-checkout/hash verification and offline regression tests remain separate evidence. Packaged releases require component-specific redistribution clearance; a submodule reference alone is not an embedding permission grant.
 
 ## Licensing and provenance
 
-**No blanket license has been selected for original project code or original branding assets.** Public availability does not grant a general license to reuse them. Third-party components retain their own terms, independently of that undecided choice. See [third-party notices](docs/THIRD-PARTY-NOTICES.md) and [provenance](docs/PROVENANCE.md).
+**Original project code and original branding assets are All Rights Reserved, copyright 2026 Lividhatter.** See [LICENSE](LICENSE). Third-party components retain their own terms; this notice does not replace or restrict permissions granted by their authors. See [third-party notices](docs/THIRD-PARTY-NOTICES.md) and [provenance](docs/PROVENANCE.md).
 
 Syndicator implementation, Blizzard UI source/media/font assets, private fixtures, SavedVariables, user configuration, account inventories and historical development evidence are not included. Client asset paths in Lua are references, not bundled assets. The images in `docs/assets` are original project branding only.
