@@ -147,6 +147,7 @@ end
   style.TAB_SPACING = L.tabSpacing
   style.TAB_MIN_WIDTH = L.tabMinWidth
   style.TAB_MAX_WIDTH = L.tabMaxWidth
+  style.TAB_WIDTH_POLICY = L.tabWidthPolicy
   style.TAB_PADDING = L.tabPadding
   style.TAB_HOVER = L.tabHover
   style.TAB_ICON = L.tabIcon

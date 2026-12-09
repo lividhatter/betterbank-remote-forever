@@ -59,7 +59,7 @@ local ARITH_SIGNS = { ["+"] = true, ["-"] = true, ["*"] = true, ["/"] = true, ["
 ---@private
 ---@param input string
 ---@return QueryNode[], number[][]
-function QueryParser:Lexer(input)
+function QueryParser:Lexer(input, sourceVersion)
   ---@type QueryNode[]
   local tokens = {}
   ---@type number[][]
@@ -118,6 +118,7 @@ function QueryParser:Lexer(input)
         advance()
       end
     end
+    if sourceVersion~=nil then return value end -- native incremental quoted text
     error("Unterminated quote")
   end
 
@@ -189,7 +190,7 @@ local CONDITIONS = { logical = true, comparison = true, compare = true, term = t
 ---@private
 ---@param tokens QueryNode[]
 ---@return QueryNode
-function QueryParser:Parser(tokens)
+function QueryParser:Parser(tokens, sourceVersion)
   local i = 1
 
   local function peek()
@@ -357,9 +358,19 @@ function QueryParser:Parser(tokens)
     return left
   end
 
-  -- AND binds tighter than OR, as in Lua.
+  -- 0.9.7 joins consecutive complete conditions with AND (query VERSION
+  -- stayed 2). The lexer and expression arithmetic are unchanged source.
+  local function startsCondition()
+    return is('term') or is('paren','(') or is('logical','NOT')
+  end
   local function parse_and()
-    return binary("AND", parse_not)
+    if sourceVersion~='0.9.7' then return binary('AND',parse_not)end
+    local left=parse_not()
+    while is('logical','AND') or startsCondition()do
+      if is('logical','AND')then advance()end
+      left={type='logical',operator='AND',left=condition(left),right=condition(parse_not())}
+    end
+    return left
   end
 
   parse_or = function()
@@ -367,7 +378,9 @@ function QueryParser:Parser(tokens)
   end
 
   local ast=condition(parse_or())
-  if peek() then error("Unconsumed tokens") end
+  -- Keep the legacy standalone API's strict trailing-token rejection. Both
+  -- audited native versions return the first complete AST at this boundary.
+  if sourceVersion==nil and peek() then error("Unconsumed tokens") end
   return ast
 end
 
@@ -513,8 +526,18 @@ local function evaluate(ast,m)
 end
 function Search.Compile(query,settings)
   if type(query)~='string' then return nil,{code='invalid-query',message='Query must be text'} end
+  local version=settings and settings.sourceVersion
+  if version~=nil and version~='0.9.5' and version~='0.9.7' then return nil,{code='unsupported-contract',message='Unsupported source grammar'}end
   if query:match('^%s*$') then return {Match=function()return true,{} end} end
-  local ok,ast=pcall(function()local a=QueryParser:Parser(QueryParser:Lexer(query));validate(a);return a end)
+  if version=='0.9.7' then
+    -- Exact Query:GroupByClause policy; no native parser/index is invoked.
+    local lower=query:lower();local from,_,word=lower:find('group%s+by%s+(%w+)%s*$')
+    local words={none=0,type=1,subtype=2,expansion=3,exp=3}
+    if from~=nil and (from==1 or lower:sub(from-1,from-1):match('%s')) and words[word] then
+      local rule=query:sub(1,from-1);if rule:find('%S') then query=rule end
+    end
+  end
+  local ok,ast=pcall(function()local a=QueryParser:Parser(QueryParser:Lexer(query,version),version);validate(a);return a end)
   if not ok then
     local code=tostring(ast):match('(unsupported%-%w+%-?%w*)') or 'invalid-query'
     return nil,{code=code,message=tostring(ast)}

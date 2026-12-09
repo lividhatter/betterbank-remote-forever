@@ -1,6 +1,7 @@
 local _, ns = ...
--- Read-only, source-bound BetterBags 0.9.5 adapter. No native lifecycle/getter
--- except AceAddon discovery and Database:GetData. Native data stays borrowed.
+-- Read-only, source-bound BetterBags 0.9.5 / 0.9.7 adapter. No native lifecycle/getter
+-- except AceAddon discovery, Database:GetData and current-character identity.
+-- Native inventory/index/category/quest lifecycles stay untouched.
 -- Layout/font arithmetic adapted from BetterBags; original license follows.
 --[[
 MIT License
@@ -57,7 +58,7 @@ end
 local function data(value,path,maxNodes,maxDepth)
  local seen,nodes={},0
  maxNodes,maxDepth=maxNodes or 10000,maxDepth or 32
- local function copy(v,depth)
+ local function copy(v,depth,parentName,name)
   local t=kind(v,path);nodes=nodes+1
   if nodes>maxNodes or depth>maxDepth then fail('unsupported-style',path) end
   if t=='number' then return number(v,path) end
@@ -65,12 +66,15 @@ local function data(value,path,maxNodes,maxDepth)
   if t~='table' then fail('unsupported-style',path) end
   plain(v,path);if seen[v] then fail('unsupported-style',path) end;seen[v]=true
   local out={};for k in next,v do
-   local kt=kind(k,path);if kt~='string' and not(kt=='number' and k>=1 and k%1==0) then fail('unsupported-style',path) end
-   out[k]=copy(get(v,k,path),depth+1)
+   -- Item quality 0 (Poor) is an actual source key in the current ElvUI
+   -- ItemButton recipe. Zero is not admitted for arrays or other domains.
+   local zeroQuality=name=='QualityColors' and (parentName=='ItemButton' or parentName=='itemButton')
+   local kt=kind(k,path);if kt~='string' and not(kt=='number' and (k>=1 or (k==0 and zeroQuality)) and k%1==0) then fail('unsupported-style',path) end
+   out[k]=copy(get(v,k,path),depth+1,name,k)
   end
   seen[v]=nil;return out
  end
- return copy(value,0)
+ return copy(value,0,nil,path:match('[^.]+$'))
 end
 local function rgba(v,path,named)
  local out={}
@@ -94,7 +98,18 @@ local function discovery(observeDisabled)
  if kind(modules,'BetterBags.modules')~='table' then fail('not-initialized','BetterBags.modules') end
  return a,modules
 end
-local function settings(profile,defaults,const)
+-- Runtime metadata is a passive public read. Semantic schema checks below are
+-- closed to these audited source releases; VERSION=2 alone is not a parser ABI.
+local function sourceVersion()
+ local api=public(rawget(_G,'C_AddOns'),'C_AddOns')
+ local fn=kind(api,'C_AddOns')=='table' and get(api,'GetAddOnMetadata','C_AddOns.GetAddOnMetadata')
+ if type(fn)~='function' then fail('not-initialized','BetterBags.version')end
+ local v=public(fn('BetterBags','Version'),'BetterBags.version')
+ if v=='v0.9.5' or v=='0.9.5' then return '0.9.5' end
+ if v=='v0.9.7' or v=='0.9.7' then return '0.9.7' end
+ fail('unsupported-contract','BetterBags.version')
+end
+local function settings(profile,defaults,const,version)
  local function rawpath(t,path)
   for _,k in ipairs(path) do
    if t==nil then return nil end
@@ -130,10 +145,25 @@ local function settings(profile,defaults,const)
  for _,k in ipairs({'Span','Compact','Gap'}) do nx['section'..k]=leaf({'nextSection'..k,1},boolean) end
  nx.sectionSortByView={};for _,v in ipairs({2,4}) do nx.sectionSortByView[v]=leaf({'nextSectionSort',1,v},num(1,3,true)) end
  nx.glassTint=leaf({'nextGlassTint'},num(0,100))
- nx.animation=record({'sparkles','shimmer','titleCloud','ribbon','braid','ornaments','glitch','rain','shatter','snow','smoke','bats','beam','paper','stopMotion','glassRain','lightning','sheen'},{'nextAnimation'},boolean)
+ if version=='0.9.7' then s.questItemsInQuestSection=leaf({'questItemsInQuestSection'},boolean)end
+ local effects={'sparkles','titleCloud','ornaments','glitch','rain','shatter','snow','smoke','bats','beam','paper','stopMotion','glassRain','lightning','sheen'}
+ if version=='0.9.5' then for _,k in ipairs({'shimmer','ribbon','braid'})do effects[#effects+1]=k end end
+ nx.animation=record(effects,{'nextAnimation'},boolean)
+ if version=='0.9.7' then
+  -- 0.9.7 defaults and DB:Migrate remove these domains. Ignore stale saved
+  -- leaves exactly as the source does; never default a still-live switch.
+  for _,k in ipairs({'shimmer','ribbon','braid'})do
+   if rawpath(defaults,{'nextAnimation',k})~=nil then fail('unsupported-contract','defaults.nextAnimation')end
+   nx.animation[k]=false
+  end
+ end
  local p=s.presentation
  for _,k in ipairs({'showFullSectionNames','showAllFreeSpace','preserveItemGaps'}) do p[k]=leaf({k,1},boolean) end
- p.glowIntensity=leaf({'glowIntensity',1},num(0,100));p.newItems=record({'markRecentItems','showNewItemFlash'},{'newItems',1},boolean)
+ p.glowIntensity=leaf({'glowIntensity',1},num(0,100));p.newItems=record(version=='0.9.7' and {'markRecentItems'} or {'markRecentItems','showNewItemFlash'},{'newItems',1},boolean)
+ if version=='0.9.7' then
+  if rawpath(defaults,{'newItems',1,'showNewItemFlash'})~=nil then fail('unsupported-contract','defaults.newItems')end
+  p.newItems.showNewItemFlash=false
+ end
  p.newItemTime=leaf({'newItemTime'},num(0));p.itemLevel=record({'enabled','color','keystone'},{'itemLevel',1},boolean)
  p.itemLevelColors={};for _,k in ipairs({'low','mid','high','max'}) do
   local c={};for i,name in ipairs({'red','green','blue','alpha'}) do c[i]=leaf({'itemLevelColor','colors',k,name},num(0,1)) end;p.itemLevelColors[k]=c
@@ -257,7 +287,7 @@ local function fonts(specs,cache,path,theme,palette,unit,locale,nativeFonts)
      local found=false;plain(locales,path);for i in next,locales do number(i,path,1,nil,true);if stringValue(get(locales,i,path),path)==locale then found=true end end
      if not found then file=nil end
     end end
-    if file~=nil then result.file=stringValue(file,path);if not theme then result.size=number(size or 12,path,0);result.flags=get(spec,'Flags',path) or '' end end
+    if file~=nil and (not theme or file~=false) then result.file=stringValue(file,path);if not theme then result.size=number(size or 12,path,0);result.flags=get(spec,'Flags',path) or '' end end
     -- Next's neither-Copy-nor-Object recipe borrows only the client file,
     -- not its flags (next/style.lua:329); Copy/Object keep their own paths.
     if theme and get(spec,'Object',path)==nil then result.flags='' end
@@ -302,7 +332,7 @@ local function themeSignature(value)
  return copy
 end
 
-local function style(modules,design,s)
+local function style(modules,design,s,version)
  local function block(v,path)return data(plain(v,path),path) end
  local engine=get(modules,design=='next' and 'SonataNext' or 'Sonata','modules.theme')
  if kind(engine,'theme')~='table' then fail('not-initialized','theme') end
@@ -387,8 +417,12 @@ local function style(modules,design,s)
   end
   local layout=get(resolved,'Layout','theme.Layout');out.layout={}
   for _,key in ipairs({'Icon','Gap','PerRow','Gutter','Pad','Feather','TitleTop','TitleInset','SearchTop','SearchHeight','SearchIcon','SearchGap','SearchRight','ContentTop','Footer','SectionHeader','SectionSpacing','TabHeight','TabSpacing','TabMinWidth','TabMaxWidth','TabPadding','TabHover','TabIcon','TabIconGap','TabGroupGap','HeaderButton','HeaderButtonGap','HeaderButtonTop','EmptyTop','FooterText','FooterMoney'}) do
-   out.layout[key:sub(1,1):lower()..key:sub(2)]=number(get(layout,key,'theme.Layout.'..key),'theme.Layout.'..key,0)
+   if key~='TabMaxWidth' or version=='0.9.5' then
+    out.layout[key:sub(1,1):lower()..key:sub(2)]=number(get(layout,key,'theme.Layout.'..key),'theme.Layout.'..key,0)
+   elseif get(layout,key,'theme.Layout.'..key)~=nil then fail('unsupported-contract','theme.Layout.TabMaxWidth')end
   end
+  -- Policy is closed source-contract metadata, not a synthesized width.
+  out.layout.tabWidthPolicy=version=='0.9.7' and 'uniform' or 'individual-capped'
   local coins=get(layout,'FooterCoins','theme.Layout.FooterCoins')
   if coins~=nil then out.layout.footerCoins=number(coins,'theme.Layout.FooterCoins',0) end
   local l=out.layout;number(l.icon,'theme.Layout.Icon',1);number(l.perRow,'theme.Layout.PerRow',1,nil,true)
@@ -415,6 +449,33 @@ local function style(modules,design,s)
  local legacy,extra=splitClassicStyle(out)
  return legacy,extra and data(extra,'classic-extension',2048,16)
 end
+-- Current source category context is an already-initialized objective-name
+-- set, NOT a native inventory/index or quest-log reader. Never call Needs,
+-- ClassName, Read, Initialize or category getters to manufacture evidence.
+local function questContext(modules,enabled)
+ local q={enabled=enabled,coverage='unavailable',needed={}}
+ if not enabled then q.coverage='verified';return q end
+ local owner=get(modules,'QuestItems','QuestItems')
+ if owner==nil then return q end
+ local needed=get(owner,'needed','QuestItems.needed')
+ if needed==nil then return q end
+ q.needed=data(plain(needed,'QuestItems.needed'),'QuestItems.needed',4096,4)
+ for name,value in pairs(q.needed)do stringValue(name,'QuestItems.needed');boolean(value,'QuestItems.needed')end
+ q.generation=number(get(owner,'generation','QuestItems.generation'),'QuestItems.generation',0,nil,true)
+ local className=get(owner,'className','QuestItems.className')
+ if className~=nil then q.className=stringValue(className,'QuestItems.className')end
+ local syndicator=public(rawget(_G,'Syndicator'),'Syndicator');local api=type(syndicator)=='table' and public(rawget(syndicator,'API'),'Syndicator.API')
+ local current=type(api)=='table' and public(rawget(api,'GetCurrentCharacter'),'Syndicator.API.GetCurrentCharacter')
+ if type(current)=='function' then
+  local ok,key=pcall(current)
+  local readable=ok and not(type(issecretvalue)=='function' and issecretvalue(key))
+  if readable and type(key)=='string' and key~='' then q.character=key end
+ end
+ -- An empty initialized set proves no matches; a nonempty one needs both
+ -- initialized locale metadata and the current live-character boundary.
+ if next(q.needed)==nil or (q.className and q.character)then q.coverage='verified'end
+ return q
+end
 local function read()
  local a,m=discovery();local db=get(m,'Database','modules.Database')
  if kind(db,'Database')~='table' then fail('not-initialized','Database') end
@@ -427,8 +488,9 @@ local function read()
  local system=get(m,'BagSystem','modules.BagSystem');local design=get(system,'active','BagSystem.active')
  if design==nil then fail('not-initialized','BagSystem.active') end
  if design~='classic' and design~='next' then fail('unsupported-contract','BagSystem.active') end
+ local version=sourceVersion()
  local const=get(m,'Constants','Constants');local defaults=get(get(const,'DATABASE_DEFAULTS','Constants.defaults'),'profile','Constants.defaults.profile')
- local s=settings(p,defaults,const)
+ local s=settings(p,defaults,const,version)
  local l=get(m,'Localization','Localization');if kind(l,'Localization')~='table' then fail('not-initialized','Localization') end
  local locale=stringValue(get(l,'locale','Localization.locale'),'Localization.locale');local labels=get(l,'data','Localization.data')
  if labels==nil then fail('not-initialized','Localization.data') end;plain(labels,'Localization.data')
@@ -438,12 +500,16 @@ local function read()
  end
  local cats=get(m,'Categories','Categories')
  local categoryGeneration=0;if cats~=nil then categoryGeneration=get(cats,'generation','Categories.generation') or 0;number(categoryGeneration,'Categories.generation',0,nil,true) end
- local skin,extension=style(m,design,s)
+ local skin,extension=style(m,design,s,version)
  local contract={compatible=true,design=design,settings=s,style=skin}
  local engine=get(m,design=='next' and 'SonataNext' or 'Sonata','theme')
  local themeGeneration=get(engine,'generation','theme.generation') or 0;number(themeGeneration,'theme.generation',0,nil,true)
  local admitted=data(contract,'contract')
  attachClassicExtension(admitted.style,extension)
+ -- These two closed scalar tags select audited grammar/layout semantics. They
+ -- are metadata, outside the existing settings/style admission node budget.
+ admitted.sourceVersion=version;admitted.settings.sourceVersion=version
+ if version=='0.9.7' then admitted.settings.questItems=questContext(m,s.questItemsInQuestSection)end
  return admitted,categoryGeneration,themeGeneration
 end
 local function equal(a,b)
@@ -453,26 +519,52 @@ local function equal(a,b)
  for k in pairs(b) do if a[k]==nil then return false end end;return true
 end
 local previous={}
+local function unavailableReason()
+ return {code='unsupported-contract',message='BetterBags offline contract unavailable',paths={'contract'}}
+end
+-- Quest names keep their original independent 4096-node budget, including
+-- during change detection. Only the fixed scalar envelope uses this tiny budget.
+local function questSignature(q)
+ if not q then return end
+ local copy=data({enabled=q.enabled,coverage=q.coverage,generation=q.generation,className=q.className,character=q.character},'quest-signature',16,2)
+ copy.needed=data(q.needed,'quest-signature.needed',4096,4)
+ return copy
+end
+local function revisionSnapshot()
+ -- Owned, already validated scalars: error handling must not re-enter a native
+ -- predicate or the failed encoder/comparison while constructing its response.
+ return {schema=revision.schema,source=revision.source,config=revision.config,category=revision.category,theme=revision.theme,metadata=revision.metadata,layout=revision.layout,widths=revision.widths}
+end
 function Compat.Read()
  local ok,result,catGen,themeGen=pcall(read)
  if not ok then
-  local reason={code='unsupported-contract',message='BetterBags offline contract unavailable',paths={'contract'}}
-  -- Never propagate an arbitrary native error or its values.
-  local safe=not(type(issecretvalue)=='function' and issecretvalue(result))
-  if safe and type(result)=='table' and faults[result] then reason=result end
-  result={compatible=false,reason=reason}
+  -- Even a native secret predicate can throw; arbitrary values never escape.
+  local safe,reason=pcall(function()
+   if not(type(issecretvalue)=='function' and issecretvalue(result)) and type(result)=='table' and faults[result] then return result end
+  end)
+  result={compatible=false,reason=safe and reason or unavailableReason()}
  end
- local config={compatible=result.compatible,reason=result.reason,design=result.design}
- if result.settings then for k,v in pairs(result.settings) do if k~='categories' then config[k]=v end end end
- local category={settings=result.settings and result.settings.categories,generation=catGen or 0}
- local theme={style=result.style,generation=themeGen or 0}
- for _,part in ipairs({'config','category','theme'}) do
-  local value=part=='config' and config or part=='category' and category or theme
-  if not equal(previous[part],value) then revision[part]=revision[part]+1;previous[part]=part=='theme' and themeSignature(value) or data(value,'signature') end
- end
- if result.settings then result.settings.categories.generation=revision.category end
- if result.style then result.style.generation=revision.theme end
- result.revision=data(revision,'revision');return result
+ local ready,signatures,nextRevision=pcall(function()
+  local config={compatible=result.compatible,reason=result.reason,design=result.design}
+  if result.settings then for k,v in pairs(result.settings) do if k~='categories' and k~='questItems' then config[k]=v end end end
+  local owned={config=data(config,'signature'),
+   category=data({settings=result.settings and result.settings.categories,generation=catGen or 0},'signature'),
+   theme=themeSignature({style=result.style,generation=themeGen or 0}),
+   quest=questSignature(result.settings and result.settings.questItems)}
+  local next=data(revision,'revision')
+  if not equal(previous.config,owned.config) or not equal(previous.quest,owned.quest) then next.config=next.config+1 end
+  for _,part in ipairs({'category','theme'}) do if not equal(previous[part],owned[part]) then next[part]=next[part]+1 end end
+  if result.settings then result.settings.categories.generation=next.category end
+  if result.style then result.style.generation=next.theme end
+  next.source=result.sourceVersion and ('BetterBags-'..result.sourceVersion..'-installed-contract-v1') or 'BetterBags-unavailable-contract'
+  result.revision=data(next,'revision')
+  return owned,next
+ end)
+ if not ready then return {compatible=false,reason=unavailableReason(),revision=revisionSnapshot()} end
+ -- Publish neither comparison caches nor counters until every encoding,
+ -- comparison and returned revision copy has succeeded.
+ previous,revision=signatures,nextRevision
+ return result
 end
 local MESSAGES={'bags/DesignChanged','sonata/ThemeChanged','sonata/NextThemeChanged','next/AnimationChanged','next/GlassTintChanged','next/SectionColumnsChanged','next/ScalesChanged','next/AutosizeChanged','next/FitNamesChanged','bags/ClampChanged','bags/Redraw','bags/Rederive','bags/FullRefreshAll','bags/RefreshAll','bags/SortSettled','search/SetInFrame','categories/Changed','categories/Deleted','categories/Renamed','groups/Created','groups/Deleted','groups/Changed','groups/CategoryAssigned','groups/CategoryRemoved','groups/EnabledChanged','groups/HideEmptyChanged','groups/OrderChanged'}
 local PROFILE_EVENTS={'OnProfileChanged','OnProfileCopied','OnProfileReset'}

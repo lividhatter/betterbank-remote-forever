@@ -54,27 +54,35 @@ local function ownedLabel(labels,key)
   end
   return key,false -- provisional key only; absence is not verified English parity
 end
-local function builtin(m,filters,labels)
+local function builtin(m,filters,labels,quest,character)
   local uncertain=not m.known.rarity
+  local needed=false
+  if quest and quest.enabled then
+    if quest.coverage~='verified' then uncertain=true
+    elseif next(quest.needed or {})~=nil then
+      if not character or character~=quest.character or not m.known.name then uncertain=true
+      else needed=quest.needed[m.values.name]==true end
+    end
+  end
   local localeMissing=false
   local function word(key)
     local value,verified=ownedLabel(labels,key)
     if not verified then uncertain=true;localeMissing=true end
     return value
   end
-  if known(m,'rarity')==0 then local name=word('Junk');return name,uncertain,localeMissing end
-  if filters.EquipmentLocation then
+  if known(m,'rarity')==0 and not needed then local name=word('Junk');return name,uncertain,localeMissing end
+  if filters.EquipmentLocation and not needed then
     if not m.known.equipmentlocation then uncertain=true end
     local equip=label(known(m,'equipmentlocation'));if equip then return equip,uncertain end
   end
   local parts={};local trade=false
-  if filters.TradeSkill then
+  if filters.TradeSkill and not needed then
     if not m.known.class then uncertain=true else trade=m.values.class==7 end
   end
   local typeName
   for _,entry in ipairs({{'Type','type'},{'Subtype','subtype'}}) do
     if filters[entry[1]] and not trade then
-      local v=known(m,entry[2]);if v==nil then uncertain=true elseif v~='' and v~=typeName then parts[#parts+1]=v end
+      local v=needed and quest.className or known(m,entry[2]);if v==nil then uncertain=true elseif v~='' and v~=typeName then parts[#parts+1]=v end
       if entry[1]=='Type' then typeName=v end
     end
   end
@@ -88,10 +96,16 @@ local function builtin(m,filters,labels)
   local name=#parts>0 and table.concat(parts,' - ') or word(uncertain and 'Unknown' or 'Everything')
   return name,uncertain,localeMissing
 end
-local function categorize(stack,settings,records,byName,notice)
+local function categorize(stack,settings,records,byName,notice,character)
   local cats,filters=settings.categories or {},settings.categoryFilters or {}
   local m=stack.metadata
-  local name,incomplete,localeMissing=builtin(m,filters,settings.labels)
+  local manual=byName[(cats.manualByItemID or {})[stack.itemID]]
+  local savedManual=manual and manual.enabled==true and manual.save and not(manual.ignoredItems or {})[stack.itemID]
+  local quest=not savedManual and settings.questItems or nil
+  if quest and quest.enabled and (quest.coverage~='verified' or (next(quest.needed or {})~=nil and character~=quest.character))then
+    notice('quest-category-unavailable','Current-character quest objective metadata is unavailable; category assignment is provisional')
+  end
+  local name,incomplete,localeMissing=builtin(m,filters,settings.labels,quest,character)
   local function enabledOwner(category)
     local owner=byName[category]
     return owner and owner.enabled==true and owner or nil
@@ -103,7 +117,6 @@ local function categorize(stack,settings,records,byName,notice)
     owner=enabledOwner(name)
   end
   local source='builtin'
-  local manual=byName[(cats.manualByItemID or {})[stack.itemID]]
   local function eligible(r)return r and r.enabled==true and not (r.ignoredItems or {})[stack.itemID] end
   if eligible(manual) and manual.save then name=manual.name;owner=manual;source='manual';incomplete=false end
   if source~='manual' then
@@ -297,7 +310,7 @@ function Offline.Build(snapshot,settings,state)
     stack.metadata.values.total=bankTotals[stack.itemID]
     stack.metadata.known.total=totalKnown and true or nil
     stack.metadata.reasons.total=not totalKnown and 'incomplete-bank-quantity' or nil
-    local name,owner,provenance=categorize(stack,settings,records,byName,notice);provenance.snapshotKey=snapshot.snapshotKey
+    local name,owner,provenance=categorize(stack,settings,records,byName,notice,snapshot.character);provenance.snapshotKey=snapshot.snapshotKey
     local gkey=(tabs.categoryToGroup or {})[name] or (owner and (tabs.categoryToGroup or {})[owner.name]) or defaultGroup
     if not groupMap[gkey] then gkey=defaultGroup end
     allCategories[name]=true;validity[stack.key]=provenance.validity

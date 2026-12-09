@@ -4,7 +4,7 @@ Original project code and branding are All Rights Reserved, copyright 2026 Livid
 
 ## BetterBags adaptations
 
-Source: https://github.com/Cidan/BetterBags (reviewed 0.9.5 contract).
+Source: https://github.com/Cidan/BetterBags (reviewed 0.9.5 presentation contract, with compatibility updates for 0.9.7).
 
 Owned passive adaptations include OfflineClassic, OfflineCompat, OfflineExotic, OfflineLayout, OfflineModel, OfflineMotion, OfflineNext, OfflineNextPrimitives, OfflineSearch, OfflineStyle, OfflineTransitions and OfflineUI. Upstream areas include Sonata paint/elements/decoration, classic frames and sections, Next panel/content/tabs/pixel/fill/frameart/ornaments/glass/controls/effects, render/flow, util/query, util/sort and window transitions. Inline notices are preserved. The complete original license is reproduced in [licenses/BetterBags-MIT.txt](licenses/BetterBags-MIT.txt); this covers substantial adapted portions, not an invented license for independent original code.
 

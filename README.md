@@ -2,11 +2,11 @@
 
 ![BetterBank Remote Forever](docs/assets/wordmark.png)
 
-**Author: Lividhatter · version 0.1.2 · interface 16001**
+**Author: Lividhatter · version 0.1.3 · interface 16001**
 
 An offline, read-only bank browser for the **current character**, using the bank snapshot supplied by **Syndicator**. It is not remote bank access: you cannot move, withdraw, deposit, split, sell or use cached items. Cached information may be stale or incomplete; visit your bank with Syndicator enabled to update its snapshot.
 
-BetterBags is optional: the addon can use its inspected appearance/settings contracts for owned Classic/Next presentation, with a standalone fallback when those contracts are unavailable. This is not a promise of compatibility with every BetterBags revision. A LibDataBroker/LibDBIcon minimap launcher supports ordinary minimap-button collection such as MBB; no MBB code is bundled. Open with `/betterbank`, `/bankinfo`, or the launcher.
+BetterBags is optional: the addon can use its inspected appearance/settings contracts for owned Classic/Next presentation, with a standalone fallback when those contracts are unavailable. This is not a promise of compatibility with every BetterBags revision. A LibDataBroker/LibDBIcon minimap launcher supports ordinary minimap-button collection such as MBB; no MBB code is bundled. Open with `/betterbank`, `/bankinfo`, the minimap launcher, or the cyan `$` button immediately left of BetterBags’ bag-header controls. The shortcut opens this cached viewer; it does not enable remote bank actions.
 
 ## Source checkout — recursive clone required
 
@@ -23,9 +23,9 @@ For a local installation, initialize the submodule first and copy the resulting 
 
 ## Scope and acceptance
 
-This public source snapshot preserves the reviewed Lua/XML and library bytes. Only the Title and Author metadata in the two product TOCs were changed to the public name and author. Internal `BankInfo` names, `BankInfoDB`, version `0.1.2`, interface `16001` and the Camelot TOC alias remain unchanged. Some in-game labels still say BetterBank; this is intentional source preservation.
+This public source snapshot preserves the reviewed Lua/XML and library bytes. Only Title, Author and release Version metadata in the two product TOCs differ from the reviewed installed snapshot. Internal `BankInfo` names, `BankInfoDB`, interface `16001` and the Camelot TOC alias remain unchanged. Some in-game labels still say BetterBank; this is intentional source preservation.
 
-The owner has confirmed that the installed viewer opens, item icons are visible and cached browsing works on the Forever client. This is basic in-game acceptance, not an independent pixel comparison or proof of complete lifecycle/performance parity. Recursive-checkout/hash verification and offline regression tests remain separate evidence. Packaged releases require component-specific redistribution clearance; a submodule reference alone is not an embedding permission grant.
+The owner has confirmed that the current installed viewer opens, cached item browsing works, and the cyan `$` shortcut works on the Forever client. This is basic in-game acceptance, not an independent pixel comparison or proof of complete lifecycle/performance parity. Recursive-checkout/hash verification and offline regression tests remain separate evidence. Packaged releases require component-specific redistribution clearance; a submodule reference alone is not an embedding permission grant.
 
 ## Licensing and provenance
 

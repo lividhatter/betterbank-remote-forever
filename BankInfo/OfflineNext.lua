@@ -489,6 +489,7 @@ function panelProto:DockInsets()
 end
 
 function panelProto:RibbonBase()
+  if self.sourceVersion=='0.9.7' then return 0 end -- retired source family
   return self:IsSmall() and style.Small.Ribbon or style.RIBBON_LENGTH
 end
 
@@ -618,14 +619,15 @@ function panelProto:applyCloud()
     return
   end
   local point = self:TitleJoin()
-  local swell = 1 + C.Swell * cloud.swell
+  local current=self.sourceVersion=='0.9.7'
+  local swell=current and 1 or (1+C.Swell*cloud.swell)
   for _, puff in ipairs(cloud.puffs) do
     local breath = 2 * math.pi * cloud.time / puff.period + puff.phase
     local base = puff.base
     puff.texture:SetPoint("CENTER", self.title, point, base.x, base.y + C.Drift * math.sin(breath))
     puff.texture:SetAlpha(base.a * (1 + C.Depth * math.sin(breath * 0.77 + 1)) * swell)
   end
-  cloud.join:SetAlpha(C.Join.A + C.JoinSwell * cloud.swell)
+  if not current then cloud.join:SetAlpha(C.Join.A+C.JoinSwell*cloud.swell)end
 end
 
 
@@ -863,9 +865,11 @@ function panelProto:styleHeader()
       t:Show()
       table.insert(cloud.puffs, { texture = t, period = 4 + (i % 4) * 0.9, phase = i * 1.7 })
     end
-    style:Paint(cloud.join, { Texture = C.Texture, Color = C.Join.Color, BlendMode = C.BlendMode })
-    pixel:Size(cloud.join, C.Join.Size, C.Join.Size)
-    cloud.join:Show()
+    if self.sourceVersion=='0.9.7' then cloud.join:Hide()
+    else
+      style:Paint(cloud.join, { Texture = C.Texture, Color = C.Join.Color, BlendMode = C.BlendMode })
+      pixel:Size(cloud.join, C.Join.Size, C.Join.Size);cloud.join:Show()
+    end
   else
     cloud.join:Hide()
   end
@@ -2055,6 +2059,7 @@ end
     if not self.view.transitions.keepFinite and self.view.transitions.preparingFamily~='bats' then self.primitives.bats:Init()end
   end
   function panelProto:StopInput()
+    self.widthFitEpoch=(self.widthFitEpoch or 0)+1;self.widthFitQueued=false
     self:StopHeaderEffects();self:StopAmbient()
     self.ornaments:Stop();self.glass:Stop()
     if self.viewportMessage then self.viewportMessage:Hide() end
@@ -2067,7 +2072,7 @@ end
     if self.tabs then
       tween:Stop(self.tabs.indicator)
       for _,tab in ipairs(self.tabs.tabs)do
-        tween:Stop(tab);tab.slide=0;tab.hovered=false;self.tabs:place(tab);self.tabs:paint(tab)
+        tween:Stop(tab);tween:Stop(tab.widthKey);tab.widthFrom=nil;tab.slide=0;tab.hovered=false;self.tabs:place(tab);self.tabs:paint(tab)
       end
     end
     for _,button in ipairs(self.headerButtons)do
@@ -2205,6 +2210,11 @@ end
 function panelProto:TabReach()
   local rail = self.tabs
   local widest = rail:Width()
+  if style.TAB_WIDTH_POLICY=='uniform' then
+    -- Owned viewport fitting must cover the source's width glide envelope,
+    -- not only its smaller destination when a retained label shrinks.
+    for _,tab in ipairs(rail.tabs)do widest=math.max(widest,tab.button:GetWidth(),tab.widthFrom or 0)end
+  end
   if not rail.frame:IsShown() or widest == 0 then
     return style.RAIL_OUT
   end
@@ -2347,6 +2357,7 @@ end
       self:SetHeaderIcon(button,({free='anchorButtonFree',shown='anchorButtonShown',locked='anchorButtonLocked'})[view:AnchorState()])
     end end
     if view.shown then self.frame:Show() end
+    self.sourceVersion=nextContract.sourceVersion
     if self.skin ~= nextContract.style then
       primitives:Update(nextContract)
       self.skin = nextContract.style
@@ -2467,7 +2478,8 @@ function railProto:styleRail()
   else
     pixel:Point(frame, "TOPRIGHT", body, "TOPLEFT", -style.RAIL_OUT, -style.CONTENT_TOP)
   end
-  pixel:Size(frame, style.TAB_MAX_WIDTH, 1)
+  if style.TAB_WIDTH_POLICY=='uniform' then pixel:Height(frame,1)
+  else pixel:Size(frame, style.TAB_MAX_WIDTH, 1)end
   local bar = style.Theme.Tabs.Indicator
   pixel:Size(self.indicator, bar and bar.Width or 0, style.TAB_HEIGHT)
   -- A bar of art or of a color, tinted by the selected tab's accent as it is selected (Select).
@@ -2639,6 +2651,34 @@ function railProto:Select(id, animate)
   self.indicator:Show()
 end
 
+-- Adapted from v0.9.7 NextTabs:sizeTab. Width targets, not intermediate
+-- button geometry, own fit reach; unchanged targets retain their glide.
+function railProto:sizeTab(tab,width,glide)
+  local was=tab.width;tab.width=width
+  if glide and was~=width then
+    tab.widthFrom=tab.button:GetWidth()
+    tween:Play(tab.widthKey,{duration=style.Time.Interaction,from=tab.widthFrom,to=width,
+      ease=style:Ease('Glide'),onUpdate=function(v)tab.button:SetWidth(pixel:Ceil(tab.button,v))end,
+      onDone=function()tab.widthFrom=nil;if self.onWidthSettled then self.onWidthSettled()end end})
+  elseif not(glide and tween:IsPlaying(tab.widthKey))then
+    tween:Stop(tab.widthKey);tab.widthFrom=nil;tab.button:SetWidth(width)
+  end
+end
+function railProto:UniformWidth(entries)
+  -- The owned rail virtualizes rows, so a single owned font string measures
+  -- the complete admitted catalog. Offscreen labels must still set its width.
+  if not self.measure then self.measure=style:CreateText(self.frame,style.Theme.Tabs.Font);self.measure:Hide()end
+  local text,widest=self.measure,0
+  for _,entry in ipairs(entries)do
+    style:SetFont(text,entry.key==self.selected and style.Theme.Tabs.SelectedFont or style.Theme.Tabs.Font)
+    text:SetWidth(0);text:SetText(entry.label);text:SetWidth(math.ceil(text:GetStringWidth())+1)
+    local width=text:GetStringWidth()+style.TAB_PADDING*2
+    if entry.icon~=nil then width=width+style.TAB_ICON+style.TAB_ICON_GAP end
+    widest=math.max(widest,width)
+  end
+  return #entries>0 and pixel:Ceil(self.frame,math.max(style.TAB_MIN_WIDTH,widest))or 0
+end
+
   function panelProto:BuildTabs()
     local body = self.body
     local rail = setmetatable({body=body,side=self.side,tabs={},pool={},selected='bankinfo:all'}, {__index=railProto})
@@ -2647,6 +2687,17 @@ end
     rail.indicator:SetColorTexture(1,1,1,1)
     rail.indicator:Hide()
     rail.indicatorY = 0
+    rail.onWidthSettled=function()
+      if self.widthFitQueued or not self.view.shown or not self.active then return end
+      self.widthFitQueued=true;local epoch=self.widthFitEpoch
+      C_Timer.After(0,function()
+        if epoch~=self.widthFitEpoch then return end
+        self.widthFitQueued=false
+        if self.view.shown and self.active and self.view.contract.compatible and self.view.contract.design=='next' and self.view.nextPresenter==self then
+          self:Render(self.view.display,self.view.contract)
+        end
+      end)
+    end
     rail:styleRail()
     function rail:Width()
       local width=0
@@ -2668,7 +2719,7 @@ end
   function panelProto:NewTab()
     local rail = self.tabs
     local button=CreateFrame('Button',nil,rail.frame)
-    local tab={button=button,slide=0,y=0,id='',secure=false}
+    local tab={button=button,slide=0,y=0,id='',secure=false,width=0,widthKey={}}
     tab.bg=button:CreateTexture(nil,'BACKGROUND');tab.bg:SetAllPoints(button)
     tab.highlight=button:CreateTexture(nil,'BACKGROUND',nil,1);tab.highlight:SetAllPoints(button)
     tab.glow=button:CreateTexture(nil,'ARTWORK');tab.glow:SetAllPoints(button);tab.glow:SetAlpha(0)
@@ -2708,27 +2759,34 @@ end
     local offset=math.max(0,math.min(self.tabOffset or 0,math.max(0,#entries-visible)))
     self.tabOffset=offset
     rail.selected=(options.tabMode=='cache-tabs' and display.selection.tabKey or display.selection.groupKey) or 'bankinfo:all'
+    local uniform=style.TAB_WIDTH_POLICY=='uniform' and rail:UniformWidth(entries)
+    if uniform then rail.frame:SetWidth(math.max(uniform,1))end
     local count=0
     for index=offset+1,math.min(#entries,offset+visible)do
       count=count+1
       local tab=rail.tabs[count] or table.remove(rail.pool) or self:NewTab()
       rail.tabs[count]=tab
       local entry=entries[index]
-      if tab.id~=entry.key then tween:Stop(tab);tab.slide=0;tab.hovered=false end
+      local retained=tab.id==entry.key
+      if not retained then tween:Stop(tab);tween:Stop(tab.widthKey);tab.slide=0;tab.hovered=false end
       tab.id,tab.y=entry.key,(count-1)*row
       tab.text:SetText(entry.label)
       style:SetFont(tab.text,tab.id==rail.selected and style.Theme.Tabs.SelectedFont or style.Theme.Tabs.Font)
       tab.icon:SetShown(entry.icon~=nil)
       if entry.icon then tab.icon:SetTexture(entry.icon)end
-      tab.width=pixel:Ceil(tab.button,math.min(style.TAB_MAX_WIDTH,math.max(style.TAB_MIN_WIDTH,
-        tab.text:GetStringWidth()+style.TAB_PADDING*2+(entry.icon and style.TAB_ICON+style.TAB_ICON_GAP or 0))))
-      tab.button:SetWidth(tab.width)
+      if uniform then
+        rail:sizeTab(tab,uniform,self.view.shown and retained and tab.width>0)
+      else
+        tab.width=pixel:Ceil(tab.button,math.min(style.TAB_MAX_WIDTH,math.max(style.TAB_MIN_WIDTH,
+          tab.text:GetStringWidth()+style.TAB_PADDING*2+(entry.icon and style.TAB_ICON+style.TAB_ICON_GAP or 0))))
+        tab.button:SetWidth(tab.width)
+      end
       tab.button.target=entry
       rail:styleTab(tab);rail:paint(tab);rail:place(tab);tab.button:Show()
     end
     for index=#rail.tabs,count+1,-1 do
       local tab=table.remove(rail.tabs,index)
-      tween:Stop(tab);tab.slide=0;tab.hovered=false
+      tween:Stop(tab);tween:Stop(tab.widthKey);tab.slide=0;tab.hovered=false
       tab.button.target=nil;tab.button:Hide();rail.pool[#rail.pool+1]=tab
     end
     if rail.lastSelected~=rail.selected or not tween:IsPlaying(rail.indicator)then
@@ -2808,7 +2866,7 @@ function panelProto:lightTitle(on)
   })
 end
 
-  local panel = setmetatable({view=view, primitives=primitives, frame=view.window,
+  local panel = setmetatable({view=view, sourceVersion=contract.sourceVersion, primitives=primitives, frame=view.window,
     kind=1, side='LEFT', size=contract.settings.next.size, headerButtons={},
     sections={}, sectionPool={}, textWidths={}, dockTop=0, dockBottom=0}, {__index=panelProto})
   panel:BuildOwned()
