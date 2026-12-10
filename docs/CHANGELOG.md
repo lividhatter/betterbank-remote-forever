@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+- Match BetterBags’ search appearance with a dark overlay instead of fading the entire item cell.
+- Keep confirmed matches bright; dim unresolved cached results while preserving their uncertainty state and incomplete-search warning.
+- Reset search decoration correctly when clearing the query or reusing item cells.
+
+Search matching rules, saved settings, category layout and read-only inventory behavior are unchanged.
+
 ## 0.1.3
 
 - Updated BetterBags 0.9.7 compatibility and offline bank layout handling.

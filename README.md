@@ -2,11 +2,13 @@
 
 ![BetterBank Remote Forever](docs/assets/wordmark.png)
 
-**Author: Lividhatter · version 0.1.3 · interface 16001**
+**Author: Lividhatter · version 0.1.4 · interface 16001**
 
 An offline, read-only bank browser for the **current character**, using the bank snapshot supplied by **Syndicator**. It is not remote bank access: you cannot move, withdraw, deposit, split, sell or use cached items. Cached information may be stale or incomplete; visit your bank with Syndicator enabled to update its snapshot.
 
 BetterBags is optional: the addon can use its inspected appearance/settings contracts for owned Classic/Next presentation, with a standalone fallback when those contracts are unavailable. This is not a promise of compatibility with every BetterBags revision. A LibDataBroker/LibDBIcon minimap launcher supports ordinary minimap-button collection such as MBB; no MBB code is bundled. Open with `/betterbank`, `/bankinfo`, the minimap launcher, or the cyan `$` button immediately left of BetterBags’ bag-header controls. The shortcut opens this cached viewer; it does not enable remote bank actions.
+
+Search highlighting uses a BetterBags-style dark overlay instead of fading the whole item cell. Only confirmed matches stay bright. Results that cannot be decided from the cached metadata are also dimmed while retaining their uncertainty warning; this does not invent unavailable tooltip data or promise the same result set as a live bank.
 
 ## Source checkout — recursive clone required
 

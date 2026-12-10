@@ -1,8 +1,8 @@
 # Source provenance
 
-The product source is the reviewed installed BankInfo snapshot, published as release 0.1.3. Original code and original branding are published with the owner's authorization under All Rights Reserved, copyright 2026 Lividhatter. Third-party notices apply independently to their respective portions.
+The product source is the reviewed installed BankInfo snapshot, published as release 0.1.4. Original code and original branding are published with the owner's authorization under All Rights Reserved, copyright 2026 Lividhatter. Third-party notices apply independently to their respective portions.
 
-The 31-file runtime snapshot is preserved after recursively obtaining LibDataBroker from its publisher. The only product-source differences are Title (`BetterBank` → `BetterBank Remote Forever`) Author (`Livid` → `Lividhatter`) and release Version (`0.1.2` → `0.1.3`) in `BankInfo.toc` and `BankInfo_Camelot.toc`. All Lua/XML and remaining runtime bytes are unchanged. No prior development history or private test/configuration evidence is included.
+The 31-file runtime snapshot is preserved after recursively obtaining LibDataBroker from its publisher. The only product-source differences are Title (`BetterBank` → `BetterBank Remote Forever`) Author (`Livid` → `Lividhatter`) and release Version (`0.1.2` → `0.1.4`) in `BankInfo.toc` and `BankInfo_Camelot.toc`. All Lua/XML and remaining runtime bytes are unchanged. No prior development history or private test/configuration evidence is included.
 
 ## Upstream reference
 

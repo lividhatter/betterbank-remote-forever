@@ -534,13 +534,16 @@ function View:RenderVisible()
   b.count:SetText(item and item.count>1 and tostring(item.count) or '');ns.OfflineStyle.Font(b.count,skin.fonts.Stack or skin.fonts.Body)
   b.count:ClearAllPoints();local unit=skin.pixel.factor/skin.pixel.effectiveScale;local offset=.25*unit
   b.count:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',offset,offset)
-  b:SetAlpha(item and item.searchState=='no-match' and .25 or 1)
+  -- Native search misses use the client overlay, not inherited cell opacity.
+  b:SetAlpha(1)
   b.icon:SetDesaturated(item and item.searchState=='unknown' or false)
   local color=item and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
   b.border:SetColorTexture(color and color.r or .3,color and color.g or .3,color and color.b or .3,1)
   b.border:SetAllPoints(b);b.border:Show();b.icon:SetTexCoord(0,1,0,1);b.icon:ClearAllPoints();b.icon:SetPoint('TOPLEFT',b,'TOPLEFT',1,-1);b.icon:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-1,1)
   if self.classicPresenter and self.contract.design=='classic' then self.classicPresenter:StyleCell(b,item)
   elseif self.nextPresenter and nextDesign then self.nextPresenter:StyleCell(b,item)end
+  -- Unknown evidence keeps its state/warning, but only confirmed matches stay highlighted.
+  b.searchMissOverlay:SetShown(item and (item.searchState=='no-match' or item.searchState=='unknown') or false)
   b:Show()
  end
  for i=#entries+1,#self.cells do local b=self.cells[i];self:ClearTooltip(b);b.item=nil;b.empty=nil;b.binding=nil;b.bindingLocal=nil;b:Hide()end
@@ -552,6 +555,10 @@ function View:RenderVisible()
 end
 function View:NewCell()
  local b=frame('Button',self.body);b.border=b:CreateTexture(nil,'BACKGROUND');b.icon=b:CreateTexture(nil,'ARTWORK');b.count=text(b)
+ -- Forever Retail-fork ItemButtonMixin uses ItemContextOverlay: black 80%, OVERLAY 5.
+ -- Keep the owned cell passive; do not inherit native item-button lifecycle/actions.
+ b.searchMissOverlay=b:CreateTexture(nil,'OVERLAY',nil,5)
+ b.searchMissOverlay:SetColorTexture(0,0,0,.8);b.searchMissOverlay:SetAllPoints(b);b.searchMissOverlay:Hide()
  b:RegisterForClicks('LeftButtonUp','RightButtonUp')
  b:SetScript('OnEnter',function()
   if not self.shown or self.transitions.active then return end
